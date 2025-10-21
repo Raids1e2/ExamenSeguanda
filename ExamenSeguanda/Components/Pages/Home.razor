@@ -1,0 +1,175 @@
+﻿@page "/"
+@page "/productos"
+@using System.Linq
+
+<h3>Gestión de Productos</h3>
+
+<div class="mb-3" style="max-width:600px;">
+    <label>Número de inventario</label>
+    <input class="form-control" type="number" @bind="nuevo.NumeroInventario"  />
+    <label class="mt-2">Nombre del producto</label>
+    <input class="form-control" type="text" @bind="nuevo.Nombre"  maxlength="200" />
+
+    <label class="mt-2">Departamento</label>
+    <select class="form-select" @bind="nuevo.Departamento">
+        <option value="">Selecciona...</option>
+        <option>Frutas</option>
+        <option>Verduras</option>
+        <option>Lácteos</option>
+    </select>
+
+    <div class="mt-3">
+        @if (!editando)
+        {
+            <button class="btn btn-primary" @onclick="Guardar">Guardar</button>
+        }
+        else
+        {
+            <button class="btn btn-success" @onclick="Actualizar">Actualizar</button>
+            <button class="btn btn-secondary" @onclick="Cancelar">Cancelar</button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="text-danger mt-2">@error</p>
+    }
+</div>
+
+<hr />
+
+<h4>Lista de Productos</h4>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Número</th>
+            <th>Nombre</th>
+            <th>Departamento</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in productos)
+        {
+            <tr>
+                <td>@p.NumeroInventario</td>
+                <td>@p.Nombre</td>
+                <td>@p.Departamento</td>
+                <td>
+                    <button class="btn btn-warning btn-sm me-1" @onclick="() => CargarEdicion(p)">Editar</button>
+                    <button class="btn btn-danger btn-sm" @onclick="() => Eliminar(p.NumeroInventario)">Eliminar</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    
+    public class Producto
+    {
+        public int NumeroInventario { get; set; }
+        public string Nombre { get; set; }
+        public string Departamento { get; set; }
+    }
+
+    List<Producto> productos = new();
+    Producto nuevo = new();
+    string error = "";
+
+   
+    bool editando = false;
+    int numeroOriginal = 0;
+  
+    void Guardar()
+    {
+        error = "";
+
+        if (nuevo.NumeroInventario <= 0 || string.IsNullOrWhiteSpace(nuevo.Nombre) || string.IsNullOrWhiteSpace(nuevo.Departamento))
+        {
+            error = "Todo tiene que ser obligatorio";
+            return;
+        }
+
+        if (productos.Any(p => p.NumeroInventario == nuevo.NumeroInventario))
+        {
+            error = "Este código ya está repetido.";
+            return;
+        }
+
+        productos.Add(new Producto
+        {
+            NumeroInventario = nuevo.NumeroInventario,
+            Nombre = nuevo.Nombre,
+            Departamento = nuevo.Departamento
+        });
+
+        nuevo = new Producto();
+        error = "";
+    }
+
+    
+    void Eliminar(int numero)
+    {
+        var p = productos.FirstOrDefault(x => x.NumeroInventario == numero);
+        if (p != null) productos.Remove(p);
+
+       
+        if (editando && numero == numeroOriginal) Cancelar();
+    }
+
+ 
+    void CargarEdicion(Producto p)
+    {
+        editando = true;
+        numeroOriginal = p.NumeroInventario;
+        
+        nuevo = new Producto
+        {
+            NumeroInventario = p.NumeroInventario,
+            Nombre = p.Nombre,
+            Departamento = p.Departamento
+        };
+        error = "";
+       
+    }
+
+  
+    void Actualizar()
+    {
+        error = "";
+
+        if (nuevo.NumeroInventario <= 0 || string.IsNullOrWhiteSpace(nuevo.Nombre) || string.IsNullOrWhiteSpace(nuevo.Departamento))
+        {
+            error = "Todo tiene que ser obligatorio";
+            return;
+        }
+
+       
+        if (productos.Any(p => p.NumeroInventario == nuevo.NumeroInventario && p.NumeroInventario != numeroOriginal))
+        {
+            error = "Este código ya está en uso por otro producto.";
+            return;
+        }
+
+        var existente = productos.FirstOrDefault(p => p.NumeroInventario == numeroOriginal);
+        if (existente != null)
+        {
+            existente.NumeroInventario = nuevo.NumeroInventario;
+            existente.Nombre = nuevo.Nombre;
+            existente.Departamento = nuevo.Departamento;
+        }
+
+        nuevo = new Producto();
+        editando = false;
+        numeroOriginal = 0;
+    }
+
+    void Cancelar()
+    {
+        nuevo = new Producto();
+        editando = false;
+        numeroOriginal = 0;
+        error = "";
+    }
+}
